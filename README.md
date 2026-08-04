@@ -1,58 +1,46 @@
-# Data Silo Solution - n8n Workflow
+![n8n](https://img.shields.io/badge/n8n-workflow-EA4B71?style=flat&logo=n8n&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Google Sheets](https://img.shields.io/badge/Google%20Sheets-integrated-34A853?style=flat&logo=googlesheets&logoColor=white)
+![Slack](https://img.shields.io/badge/Slack-notifications-4A154B?style=flat&logo=slack&logoColor=white)
+![Gmail](https://img.shields.io/badge/Gmail-auto--reply-EA4335?style=flat&logo=gmail&logoColor=white)
+![Status](https://img.shields.io/badge/status-active-brightgreen)
 
-Workflow n8n untuk mengatasi masalah **data silo** yang umum terjadi di perusahaan: data lead/inquiry baru tersebar di banyak tools dan harus diinput manual satu per satu.
 
-## Apa yang dilakukan workflow ini?
+Data Silo Solution - n8n Workflow
 
-Ketika ada lead baru masuk (misalnya dari form website), workflow ini otomatis:
+An n8n workflow to solve the data silo problem that's common in companies: new lead/inquiry data scattered across many tools that has to be entered manually one by one.
 
-1. **Menerima data** lewat Webhook
-2. **Merapikan/normalisasi** format data (email, nama, dll)
-3. **Mengecek duplikat** di Google Sheets (sebagai database pusat)
-4. **Menyimpan/update** data ke Google Sheets
-5. **Mengirim notifikasi** ke channel Slack tim sales
-6. **Mengirim auto-reply email** ke lead via Gmail
+What does this workflow do?
 
-Satu titik masuk data → otomatis terdistribusi ke semua sistem yang butuh, tanpa staf harus copy-paste manual.
+When a new lead comes in (e.g., from a website form), this workflow automatically:
 
-## Diagram Alur
+Receives data via Webhook
+Cleans/normalizes the data format (email, name, etc.)
+Checks for duplicates in Google Sheets (as the central database)
+Saves/updates the data in Google Sheets
+Sends a notification to the sales team's Slack channel
+Sends an auto-reply email to the lead via Gmail
 
-```
-Webhook → Normalisasi Data → Cek Duplikat (Google Sheets)
-                                    │
-                        ┌───────────┴───────────┐
-                     Ada (Update)          Baru (Simpan)
-                                                  │
-                                    ┌─────────────┴─────────────┐
-                              Notifikasi Slack            Auto-Reply Gmail
-```
+One data entry point → automatically distributed to all the systems that need it, without staff having to copy-paste manually.
 
-## Requirements
+                               Requirements
+n8n instance (self-hosted or n8n Cloud)
+Google account (Google Sheets) with OAuth2 credential
+Slack account with Bot Token / OAuth2 credential
+Gmail account with OAuth2 credential
+Installation Steps
+Clone or download this repo
+Open n8n → Workflows → Import from File
+Select the file data-silo-solution-workflow.json
+Create a new Google Sheet named Leads with the columns:
+name | email | phone | message | source | date_received
+In each node (Google Sheets, Slack, Gmail), attach your account credentials
+Replace REPLACE_WITH_SPREADSHEET_ID with your spreadsheet ID
+Adjust the Slack channel name (default: sales-leads)
+Activate the workflow (toggle Active)
+Connect the webhook URL to your website form (Typeform, WordPress, custom form, etc.)
+Customization
+Replace Google Sheets with a real CRM (HubSpot, Pipedrive, Salesforce) using an HTTP Request node or a dedicated CRM node
+Add logic to assign leads to specific sales reps (round-robin)
+Add validation/spam filtering before saving data
 
-- Instance n8n (self-hosted atau n8n Cloud)
-- Akun Google (Google Sheets) dengan OAuth2 credential
-- Akun Slack dengan Bot Token / OAuth2 credential
-- Akun Gmail dengan OAuth2 credential
-
-## Cara Instalasi
-
-1. Clone atau download repo ini
-2. Buka n8n → **Workflows** → **Import from File**
-3. Pilih file `data-silo-solution-workflow.json`
-4. Buat Google Sheet baru bernama **Leads** dengan kolom:
-   `nama | email | telepon | pesan | sumber | tanggal_masuk`
-5. Di setiap node (Google Sheets, Slack, Gmail), pasang credential akun kamu
-6. Ganti `GANTI_DENGAN_ID_SPREADSHEET` dengan ID spreadsheet kamu
-7. Sesuaikan nama channel Slack (default: `sales-leads`)
-8. Aktifkan workflow (toggle **Active**)
-9. Pasang URL webhook ke form website kamu (Typeform, WordPress, custom form, dll)
-
-## Kustomisasi
-
-- Ganti Google Sheets dengan CRM asli (HubSpot, Pipedrive, Salesforce) menggunakan node HTTP Request atau node CRM khusus
-- Tambahkan logic assign lead ke sales tertentu (round-robin)
-- Tambahkan validasi/filter spam sebelum data disimpan
-
-## Lisensi
-
-MIT License — bebas digunakan dan dimodifikasi.
