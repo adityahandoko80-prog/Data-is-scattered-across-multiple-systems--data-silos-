@@ -1,0 +1,247 @@
+{
+  "name": "Data Silo Solution - New Lead Sync & Notify",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-lead",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "name": "Webhook - Terima Lead Baru",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "webhookId": "new-lead-intake"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "nama",
+              "value": "={{$json.body.nama || $json.body.name}}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "email",
+              "value": "={{($json.body.email || '').toLowerCase().trim()}}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "telepon",
+              "value": "={{$json.body.telepon || $json.body.phone || ''}}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "pesan",
+              "value": "={{$json.body.pesan || $json.body.message || ''}}",
+              "type": "string"
+            },
+            {
+              "id": "5",
+              "name": "sumber",
+              "value": "={{$json.body.sumber || 'Website Form'}}",
+              "type": "string"
+            },
+            {
+              "id": "6",
+              "name": "tanggal_masuk",
+              "value": "={{$now.toISO()}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Normalisasi Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "operation": "lookup",
+        "documentId": {
+          "mode": "list",
+          "value": "GANTI_DENGAN_ID_SPREADSHEET"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Leads"
+        },
+        "lookupColumn": "email",
+        "lookupValue": "={{$json.email}}",
+        "options": {}
+      },
+      "name": "Cek Duplikat di Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [640, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GANTI_DENGAN_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond1",
+              "leftValue": "={{$json.email}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "IF Sudah Ada (Duplikat)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [860, 300]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "mode": "list",
+          "value": "GANTI_DENGAN_ID_SPREADSHEET"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["email"]
+        },
+        "options": {}
+      },
+      "name": "Update Data Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1080, 200],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GANTI_DENGAN_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "mode": "list",
+          "value": "GANTI_DENGAN_ID_SPREADSHEET"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData"
+        },
+        "options": {}
+      },
+      "name": "Simpan Lead Baru",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1080, 400],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GANTI_DENGAN_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "mode": "name",
+          "value": "sales-leads"
+        },
+        "text": "=🔔 *Lead Baru Masuk!*\n\n*Nama:* {{$json.nama}}\n*Email:* {{$json.email}}\n*Telepon:* {{$json.telepon}}\n*Sumber:* {{$json.sumber}}\n*Pesan:* {{$json.pesan}}\n\nData sudah otomatis tersimpan di Google Sheets.",
+        "otherOptions": {}
+      },
+      "name": "Notifikasi Slack ke Tim Sales",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [1300, 400],
+      "credentials": {
+        "slackApi": {
+          "id": "GANTI_DENGAN_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{$json.email}}",
+        "subject": "Terima kasih, pesan Anda sudah kami terima",
+        "message": "=Halo {{$json.nama}},\n\nTerima kasih sudah menghubungi kami. Tim kami akan segera menindaklanjuti pesan Anda dalam 1x24 jam.\n\nSalam,\nTim Sales",
+        "options": {}
+      },
+      "name": "Auto-Reply Email ke Lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1300, 550],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GANTI_DENGAN_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook - Terima Lead Baru": {
+      "main": [[{ "node": "Normalisasi Data", "type": "main", "index": 0 }]]
+    },
+    "Normalisasi Data": {
+      "main": [[{ "node": "Cek Duplikat di Google Sheets", "type": "main", "index": 0 }]]
+    },
+    "Cek Duplikat di Google Sheets": {
+      "main": [[{ "node": "IF Sudah Ada (Duplikat)", "type": "main", "index": 0 }]]
+    },
+    "IF Sudah Ada (Duplikat)": {
+      "main": [
+        [{ "node": "Update Data Lead", "type": "main", "index": 0 }],
+        [{ "node": "Simpan Lead Baru", "type": "main", "index": 0 }]
+      ]
+    },
+    "Simpan Lead Baru": {
+      "main": [
+        [
+          { "node": "Notifikasi Slack ke Tim Sales", "type": "main", "index": 0 },
+          { "node": "Auto-Reply Email ke Lead", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
