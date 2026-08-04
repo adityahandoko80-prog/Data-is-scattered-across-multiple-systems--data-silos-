@@ -1,0 +1,21 @@
+# n8n
+.n8n/
+n8n_data/
+
+# Environment & credentials
+.env
+.env.local
+*.credentials.json
+credentials/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Node (jika ada custom nodes)
+node_modules/
+npm-debug.log
